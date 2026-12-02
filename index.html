@@ -18,7 +18,9 @@
     (function () {
       var lang = localStorage.getItem('lang');
       var titles = { zh: '月尘写表器', en: 'Ember Squad Builder', jp: '月塵スクワッドビルダー' };
+      var htmlLangs = { zh: 'zh-CN', en: 'en', jp: 'ja' };
       if (lang && titles[lang]) document.title = titles[lang];
+      if (lang && htmlLangs[lang]) document.documentElement.lang = htmlLangs[lang];
     })();
   </script>
 
@@ -55,7 +57,7 @@
   </script>
 
 
-  <script type="module" crossorigin src="/builder-web/assets/index.DdnqihlY.js"></script>
+  <script type="module" crossorigin src="/builder-web/assets/index.B6Yla5qa.js"></script>
   <link rel="modulepreload" crossorigin href="/builder-web/assets/jsx-runtime.vli48Jje.js">
   <link rel="modulepreload" crossorigin href="/builder-web/assets/resource.BpK2JU1z.js">
   <link rel="stylesheet" crossorigin href="/builder-web/assets/index.CBFSPT8d.css">
