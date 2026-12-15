@@ -16,6 +16,7 @@
   const absolute = value => new URL(value, scope).href;
   const isModel = value => /\.glb(?:\?|$)/i.test(value);
   const isFont = value => /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(value);
+  const isGameAudio = value => /\/res\/pve\/audio\/(?:combat|dice|longleg)\.mp3$/.test(new URL(value, scope).pathname);
   function fontStyle(value) {
     const url = new URL(value, scope);
     return ['https://fonts.googleapis.com', 'https://fonts.geekzu.org'].includes(url.origin) && url.pathname === '/css2';
@@ -30,7 +31,7 @@
           && url.searchParams.get('display') === 'swap'
           && [...url.searchParams.keys()].every(key => ['family', 'display', 'v'].includes(key));
       }
-      if (!/\.(?:webp|png|jpe?g|gif|svg|avif|glb|woff2?|ttf|otf)$/i.test(url.pathname)) return false;
+      if (!/\.(?:webp|png|jpe?g|gif|svg|avif|glb|woff2?|ttf|otf)$/i.test(url.pathname) && !isGameAudio(url)) return false;
       if ([...url.searchParams.keys()].some(key => key !== 'v')) return false;
       if (url.origin === 'https://fonts.gstatic.com') return /^\/s\/(?:orbitron|notosanssc|kosugimaru)\/v\d+\/[^/]+\.(?:woff2?|ttf|otf)$/i.test(url.pathname);
       if (url.origin === scope.origin) {
@@ -112,6 +113,13 @@
       if (bytes.byteLength < 20) return false;
       const header = new DataView(bytes);
       return header.getUint32(0, true) === 0x46546c67 && header.getUint32(4, true) === 2 && header.getUint32(8, true) === bytes.byteLength;
+    }
+    if (isGameAudio(url)) {
+      if (type !== 'audio/mpeg' && type !== 'application/octet-stream') return false;
+      const bytes = new Uint8Array(body || await response.clone().arrayBuffer());
+      if (bytes.length < 10) return false;
+      return (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33)
+        || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
     }
     return type.startsWith('image/') && Number(response.headers.get('Content-Length') || 1) !== 0;
   }
@@ -276,6 +284,7 @@
   self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET' || request.headers.has('Authorization') || !managed(request.url)) return;
+    if (request.headers.has('Range') && isGameAudio(request.url)) return;
     event.respondWith((async () => {
       const config = await configFor(event.clientId);
       const url = canonical(request.url, config);
